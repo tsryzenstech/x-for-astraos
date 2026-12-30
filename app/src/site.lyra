@@ -1,0 +1,6 @@
+// What this app shows, and what is said about it.
+let SITE = "https://x.com/home"
+let COMPANY = "X Corp."
+let FACTS = [["All of X", "The official site: For you, Following, Explore, messages and your profile."], ["Why the site", "X gives its interface for other programs only against payment for every post that is read. That is why this app shows the official site."], ["Only yours", "Sign-in and history are kept in this app, apart from your browser."]]
+let ABOUT = [["Not affiliated", "This is not an official app. {} neither made, approves nor supports it."], ["Why the site", "X gives its interface for other programs only against payment for every post that is read. That is why this app shows the official site."], ["Made with", "Firefox by Mozilla (Mozilla Public License 2.0), which astraOS brings along, shows the official site. The app adds no blocker and changes nothing that the site says."], ["This edition", "Window and Bubble Motion by ryzen's tech! for astraOS, under the GNU GPL 3. Source code and faults on GitHub."]]
+let LINKS = [["github.com/tsryzenstech/x-for-astraos", "https://github.com/tsryzenstech/x-for-astraos"], ["mozilla.org/firefox", "https://www.mozilla.org/firefox/"], ["x.com", "https://x.com/home"]]

@@ -1,0 +1,12 @@
+/* Bubble Motion in the pages: what opens grows like a bubble. (What is pressed gives way in page.js.) */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dress-pop { from { scale: .88; } to { scale: 1; } }
+  @keyframes dress-rise { from { translate: 0 18px; } to { translate: 0 0; } }
+  @-moz-document regexp("https://.*") {
+    [role="menu"]:not([aria-hidden="true"]), [role="listbox"]:not([aria-hidden="true"]), [role="dialog"]:not([aria-hidden="true"]):not([data-dress-large]), [role="alertdialog"], [role="tooltip"] { animation: dress-pop .69s linear(0, 0.048, 0.165, 0.315, 0.474, 0.623, 0.752, 0.858, 0.938, 0.996, 1.033, 1.054, 1.062, 1.062, 1.057, 1.048, 1.038, 1.028, 1.019, 1.012, 1.006, 1.002, 0.999, 0.997, 0.996, 0.996, 0.996, 0.997, 1); }
+  }
+  @-moz-document domain("x.com") {
+    [data-testid="like"], [data-testid="unlike"], [data-testid="retweet"], [data-testid="unretweet"], [data-testid="reply"], [data-testid="bookmark"], [data-testid="removeBookmark"] { transition: scale .69s linear(0, 0.048, 0.165, 0.315, 0.474, 0.623, 0.752, 0.858, 0.938, 0.996, 1.033, 1.054, 1.062, 1.062, 1.057, 1.048, 1.038, 1.028, 1.019, 1.012, 1.006, 1.002, 0.999, 0.997, 0.996, 0.996, 0.996, 0.997, 1); } :is([data-testid="like"], [data-testid="unlike"], [data-testid="retweet"], [data-testid="unretweet"], [data-testid="reply"], [data-testid="bookmark"], [data-testid="removeBookmark"]):hover { scale: 1.1; }
+    [data-testid="sheetDialog"], [data-testid="Dropdown"], [data-testid="HoverCard"], [data-testid="toast"] { animation: dress-pop .69s linear(0, 0.048, 0.165, 0.315, 0.474, 0.623, 0.752, 0.858, 0.938, 0.996, 1.033, 1.054, 1.062, 1.062, 1.057, 1.048, 1.038, 1.028, 1.019, 1.012, 1.006, 1.002, 0.999, 0.997, 0.996, 0.996, 0.996, 0.997, 1); }
+  }
+}
