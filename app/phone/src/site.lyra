@@ -1,0 +1,13 @@
+// What this app shows on a phone, and what is said about it. How it does so is in main.lyra, which all apps of this kind share
+// (mobile/clients/site of github.com/tnuproject/astraos).
+let NAME = "X"
+let SITE = "https://x.com/home"
+let HOSTS = ["x.com", "twitter.com", "t.co"]
+let COMPANY = "X Corp."
+/// The places in the bar below: symbol, name, address. None: the site has a bar of its own.
+let SECTIONS = []
+let DRESS = "[data-testid=like]:active, [data-testid=unlike]:active, [data-testid=retweet]:active, [data-testid=bookmark]:active { scale: 1.25 } [data-testid=sheetDialog], [data-testid=Dropdown], [data-testid=toast] { animation: dress-pop .69s }"
+let FACTS = [["All of X", "The official site: For you, Following, Explore, messages and your profile."], ["Why the site", "X gives its interface for other programs only against payment for every post that is read. That is why this app shows the official site."], ["Only yours", "Sign-in and history are kept in this app, apart from your browser."]]
+/// What has to be known first, for a service that everybody has at a place of their own: a hint and a word about it.
+let ASKS = none
+let LINKS = [["github.com/tsryzenstech/x-for-astraos", "https://github.com/tsryzenstech/x-for-astraos"], ["x.com", "https://x.com/home"]]

@@ -29,6 +29,13 @@ sees is the site as X serves it, under its terms.
 - `app/bin/dress.cfg`, `window.css`, `page.css` and `DressChild.sys.mjs` are the window and the springs.
 - `app/src` is the part in Lyra, which starts it all and has the page "App Info".
 
+## On phones
+
+On a phone with astraOS it shows the official site, dressed for a phone: a bar of its own below, back by the edge, downloads and
+sharing with those of the system, and sign-in and history apart from the browser. The common half of such apps is
+[mobile/clients/site](https://github.com/tnuproject/astraos/tree/mobile/mobile/clients/site) of astraOS; what is special to
+this one is `app/phone/src/site.lyra`.
+
 ## Building
 
     bash pack.sh OUT.apkg KEY
