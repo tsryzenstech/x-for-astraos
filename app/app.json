@@ -1,7 +1,7 @@
 {
   "id": "x-for-astraos",
   "name": "X (for astraOS)",
-  "version": "1.1",
+  "version": "1.2",
   "author": "ryzen's tech!",
   "about": "X on astraOS: the official site in a window of its own, with Bubble Motion. Unofficial app, not affiliated with X Corp. On computers it runs in Firefox by Mozilla.",
   "icon": "icon.png",
@@ -13,6 +13,7 @@
     "news",
     "social"
   ],
+  "links": ["x.com", "twitter.com"],
   "allow": [
     "programs",
     "network"

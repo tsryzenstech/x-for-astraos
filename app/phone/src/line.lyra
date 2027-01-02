@@ -1,0 +1,75 @@
+// Where one is, what is asked for, and what the person does.
+state trail = [[kind: "feed"]]
+save me_ = [muted: true, late: false, size: 15.5]
+save last = []             // the first posts of the last time: they stand there while the new ones come
+save asks = []
+state menu = none          // what can be done: head, list of [symbol, name, what happens, red, chosen]
+state side = false         // the menu at the left is open
+state mail = 0
+save seenAt = 0
+var roots = [:]
+state top_ = 0
+
+func here() { return trail.last ?? [kind: "feed"] }
+func stir() { trail = trail }
+func why_(e) { let s = str(e); return s == "signed out" ? t("You are signed out") : s }
+func bad_(e) { hint_(why_(e), "warning-circle", true) }
+/// The quiet page does one thing after the other: it goes from place to place for it.
+var held = false
+func ask_(what, with = [:]) { let n = 0; while held and n < 200 { sleep(0.15); n += 1 }; held = true; try { let r = told_(what, with); held = false; return r } catch e { held = false; throw str(e) } }
+func told_(what, with) { try { return page_(what, with) } catch e { let s = str(e); if not s.starts("open https://x.com/") { throw s }
+    pageAsk([do: "go", id: "acc", url: s.slice(5)]); let n = 0; while n < 60 { sleep(0.25); n += 1; pageAsk([do: "look"]); let x = pageTab("acc"); if x == none or x.wrong != "" { break }; if x.busy == 0 and n > 3 { break } }
+    sleep(0.5); with.loaded = true; return page_(what, with) } }
+func go_(p) { stop_(); side = false; trail.add(p); spawn { load_(p) } }
+func root_(k) { stop_(); side = false; if trail.count == 1 and here().kind == k { top_ += 1; if k == "feed" { spawn { renew(here()) } }; return }; if trail.count > 0 { roots[trail[0].kind] = trail[0] }; let p = roots[k] ?? [kind: k]; trail = [p]; spawn { load_(p) } }
+func back() { if frame != none { pageBack() } else if big != none { bigClose() } else if menu != none { menu = none } else if writing != none { leaveWriting() } else if side { side = false } else if trail.count > 1 { stop_(); trail.pop() } else if here().kind != "feed" { root_("feed") } }
+func load_(p) { if acc == none { return }; if p.wrong != none { p.wrong = none; stir() }; try { let k = p.kind
+    if k == "feed" { if p.list == none { if not last.empty and p.was == none and not me_.late { p.was = last; stir() }; fill_(p) } }
+    else if k == "who" { if p.head == none { p.head = ask_("user", [name: p.id]); stir() }; if p.list == none { fill_(p) } }
+    else if k == "find" and (p.q ?? "") == "" { if p.trends == none or now() - (p.at ?? 0) > 600 { let r = ask_("trends"); p.trends = r.list.filter({ it.kind == "trend" }); p.at = now(); stir() } }
+    else if k == "inbox" { if p.list == none or now() - (p.at ?? 0) > 60 { fill_(p) } }
+    else if k != "more" { if p.list == none { fill_(p) } }
+} catch e { p.wrong = why_(e); stir() } }
+/// What a page of a list asks for.
+func from_(p) { let k = p.kind; return k == "feed" ? ["feed", [kind: me_.late ? "late" : "home"]] : k == "who" ? ["line", [name: p.head?.id ?? p.id, uid: p.head?.uid ?? "", tab: p.tab ?? "posts"]] : k == "kept" ? ["kept", [:]] : k == "find" ? ["find", [q: p.q, tab: p.tab ?? "Top"]] : k == "inbox" ? ["inbox", [kind: p.tab ?? "all"]] : k == "people" ? ["people", [name: p.id, uid: p.uid ?? "", kind: p.of]] : ["post", [id: p.id]] }
+func fill_(p, after = "") { let w = from_(p); w[1].after = after; let k = w[0] + str(w[1].kind) + str(w[1].tab) + str(w[1].q); p.key = k; let r = ask_(w[0], w[1]); if p.key != k { return }
+    if after == "" { p.list = r.list; if p.kind == "feed" and not me_.late { last = r.list.filter({ it.kind == "post" }).take(8) }; if p.kind == "inbox" { p.at = now(); if (p.tab ?? "all") == "all" { seenAt = r.list.map({ it.at ?? it.post?.at ?? 0 }).sorted({ 0 - it }).first ?? seenAt; mail = 0 } }; if p.kind == "post" { let x = r.list.find({ it.kind == "post" and it.post.id == p.id }); if x != none { p.post = x.post } } }
+    else { let had = p.list.map({ it.kind + it.id }); p.list = p.list + r.list.filter({ not had.has(it.kind + it.id) }) }; p.next = after != "" and r.list.empty ? "" : r.next; p.was = none; stir() }
+func more_(p) { if p.busy == true or (p.next ?? "") == "" { return }; p.busy = true; spawn { try { fill_(p, p.next) } catch e { p.next = ""; stir() }; p.busy = false } }
+func renew(p) { if p.fresh == true or acc == none { return }; p.fresh = true; p.wrong = none; stir(); try { if p.kind == "who" { p.head = ask_("user", [name: p.id]) }; fill_(p) } catch e { bad_(e) }; p.fresh = false; stir() }
+func again_(p) { stop_(); p.list = none; p.was = none; p.next = ""; p.wrong = none; stir(); spawn { load_(p) } }
+func late_(on) { if me_.late == on { top_ += 1; return }; me_.late = on; again_(trail[0]); top_ += 1 }
+
+// What one does with a post
+state burst = ""
+func like_(x) { let on = not x.on; x.on = on; x.likes += on ? 1 : -1; burst = on ? x.id + "l" : ""; try board.ask("buzz", "light"); stir(); big = big; spawn { try { ask_("like", [id: x.id, on: on]) } catch e { x.on = not on; x.likes += on ? -1 : 1; stir(); big = big; bad_(e) } } }
+func repeat_(x) { let on = not x.mineAgain; x.mineAgain = on; x.again_ += on ? 1 : -1; burst = on ? x.id + "r" : ""; try board.ask("buzz", "light"); stir(); big = big; spawn { try { ask_("again", [id: x.id, on: on]); if on { hint_("Reposted", "repeat") } } catch e { x.mineAgain = not on; x.again_ += on ? -1 : 1; stir(); big = big; bad_(e) } } }
+func keep_(x) { let on = not x.kept; x.kept = on; burst = on ? x.id + "k" : ""; stir(); spawn { try { ask_("keep", [id: x.id, on: on]); hint_(on ? "Added to your bookmarks" : "Taken out of your bookmarks", "bookmark-simple") } catch e { x.kept = not on; stir(); bad_(e) } } }
+func follow_(u, on) { u.on = on; stir(); try board.ask("buzz", "light"); spawn { try { ask_("follow", [name: u.id, on: on]); if on and u.shut == true { u.on = false; u.asked = true; stir() } } catch e { u.on = not on; stir(); bad_(e) } } }
+func share_(u) { board.ask("share", [u]) }
+func urlOf(x) { return SITE + x.by.id + "/status/" + x.id }
+func repeatMenu(x) { menu = [head: "", list: [["repeat", t(x.mineAgain ? "Undo the repost" : "Repost"), { menu = none; repeat_(x) }, false, false], ["pencil-simple-line", t("Quote"), { menu = none; write_([quote: x]) }]]] }
+func postMenu(x) { let u = urlOf(x); let l = [[x.kept ? "bookmark-simple.fill" : "bookmark-simple", t(x.kept ? "Take out of the bookmarks" : "Bookmark"), { menu = none; keep_(x) }], ["export", t("Share…"), { menu = none; share_(u) }], ["link", t("Copy the address"), { menu = none; clip.set(u); hint_("Copied", "link") }]]
+    if not x.text.empty { l.add(["copy", t("Copy the words"), { menu = none; clip.set(flat_(x.text)); hint_("Copied", "copy") }]) }
+    if x.by.mine == true { l.add(["trash", t("Delete"), { menu = none; drop_(x) }, true]) } else { l.add([x.by.on ? "user-minus" : "user-plus", t(x.by.on ? "Stop following @{}" : "Follow @{}", x.by.id), { menu = none; follow_(x.by, not x.by.on) }]); l.add(["flag", t("Block or report…"), { menu = none; openPage(u, t("Report")) }]) }
+    l.add(["arrow-square-out", t("Open on the site"), { menu = none; openPage(u) }]); menu = [head: x.by.name, list: l] }
+func drop_(x) { spawn { if not confirm("Delete this post?", "This cannot be undone. It goes from your profile, the timelines and the search.", yes: "Delete", red: true) { return }; try { ask_("drop", [id: x.id]); for p in trail { if p.list != none { p.list = p.list.filter({ it.post?.id != x.id }) } }; if here().kind == "post" and here().id == x.id { back() }; stir(); hint_("Deleted", "trash") } catch e { if str(e) == "own page" { openPage(urlOf(x)) } else { bad_(e) } } } }
+
+func who_(n) { if n == "" { return }; if here().kind == "who" and here().id.lower() == n.lower() { return }; go_([kind: "who", id: n]) }
+func open_(x) { if here().kind == "post" and here().id == x.id { return }; go_([kind: "post", id: x.id, post: x.text != none ? x : none]) }
+/// An address: of X it opens here, every other in its own app or in the browser.
+func mine_(h) { return h in ["x.com", "www.x.com", "mobile.x.com", "m.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"] }
+func to_(u) { if mine_(u.after("://").split("/")[0].lower()) { link__(u) } else { app.open(u) } }
+func seekFor(q) { find = q; go_([kind: "find", q: q, tab: "Top"]) }
+func link__(u) { let r = u.after("://").after("/").split("?")[0].split("#")[0].split("/").filter({ it != "" }); let a = (r.first ?? "").lower(); let full = SITE + u.after("://").after("/"); if acc == none { openPage(full); return }; menu = none; if big != none { bigClose() }
+    let i = r.findIndex({ it == "status" or it == "statuses" }); if i != none and r.count > i + 1 { open_([id: r[i + 1].split(":")[0]]); return }
+    if a == "" or a == "home" { root_("feed") } else if a == "notifications" { root_("inbox") } else if a == "explore" { root_("find") } else if a == "search" { seekFor(u.after("q=").split("&")[0].replace("+", " ").replace("%23", "#").replace("%40", "@").replace("%20", " ").replace("%22", "\"")) } else if a == "hashtag" and r.count > 1 { seekFor("#" + r[1]) }
+    else if a in ["i", "intent", "share", "settings", "messages", "compose", "login", "signup", "tos", "privacy", "jobs"] or r.count > 2 { openPage(full) } else if r.count == 2 and r[1] in ["followers", "following"] { go_([kind: "people", id: r[0], of: r[1] == "followers" ? "fans" : "follows"]) } else if r.count == 2 and r[1] in ["with_replies", "media"] { go_([kind: "who", id: r[0], tab: r[1] == "media" ? "media" : "replies"]) } else { who_(r[0]) } }
+
+// What is new, now and then
+func post_look() { if acc == none { return }; try { if acc.about == none { let u = ask_("me"); acc = u }; let r = ask_("inbox", [kind: "all"]); let p = roots.inbox ?? [kind: "inbox"]; if here().kind != "inbox" { p.list = r.list; p.next = r.next; p.at = now(); roots.inbox = p }; let n = r.list.filter({ (it.at ?? it.post?.at ?? 0) > seenAt }); if seenAt == 0 { seenAt = r.list.map({ it.at ?? it.post?.at ?? 0 }).sorted({ 0 - it }).first ?? 0; return }
+    if n.count > mail and not win.active { let x = n.first; notify(x.kind == "post" ? x.post.by.name : "X", x.kind == "post" ? flat_(x.post.text) : flat_(x.text), symbol: "bell") { if x.kind == "post" { open_(x.post) } else { root_("inbox") } } }; if here().kind != "inbox" { mail = n.count } } catch e { } }
+
+// Searching
+state find = ""
+func seek_(p, s) { let q = s.trim(); if q == "" { return }; if q.has("://") { find = ""; to_(q); return }; if q.starts("@") and not q.has(" ") { who_(q.slice(1)); return }; asks.removeWhere({ it == q }); asks.insert(0, q); asks = asks.take(12); p.q = q; find = q; p.list = none; p.wrong = none; p.next = ""; stir(); spawn { load_(p) } }

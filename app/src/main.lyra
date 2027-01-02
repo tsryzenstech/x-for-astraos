@@ -11,16 +11,18 @@ var begun = 0
 let TRY = app.env("DRESS_TRY") ?? ""       // (another address, for tests)
 
 on start { app.stay(); if greeted { begin() } else { open("hello") } }
+/// A link of the site, pressed in another app: a page of its own beside what is open.
+on open(l) { for f in l { let u = str(f); if u.starts("https://") { greeted = true; if web == none { begin(u) } else { let p = app.program("web"); if p != none { try process.start([p, files.path("app:x").folder, app.id, app.name, app.lang, u]) } } } } }
 on reopen { if web == none and not busy { if greeted { begin() } else { open("hello") } } }
 on quit { if web != none { sleep(1.5); if web != none { web.stop() } } }
 
-func begin() {
+func begin(u = "") {
     if web != none { return }
     wrong = ""; busy = true; begun = now()
     for f in ["dress.cfg", "policies.json", "window.css", "page.css", "DressChild.sys.mjs", "info.html", "info.js", "icon.png"] { app.program(f) }
     let p = app.program("web")
     if p == none { fail("This app does not run on this kind of computer"); return }
-    try { web = process.start([p, files.path("app:x").folder, app.id, app.name, app.lang, TRY != "" ? TRY : SITE], onEnd: { c in ended(c) }) { l in nothing_(l) } } catch e { fail(str(e)); return }
+    try { web = process.start([p, files.path("app:x").folder, app.id, app.name, app.lang, u != "" ? u : TRY != "" ? TRY : SITE], onEnd: { c in ended(c) }) { l in nothing_(l) } } catch e { fail(str(e)); return }
     spawn { sleep(6); busy = false }
 }
 func nothing_(l) { }

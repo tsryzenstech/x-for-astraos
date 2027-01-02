@@ -1,0 +1,8 @@
+{
+  "about": "X on astraOS, drawn anew: your timelines, posts with pictures and films, replies, search, trends, notices, bookmarks and writing, with your own account and Bubble Motion. Unofficial app, not affiliated with X Corp.",
+  "accounts": ["x.com"],
+  "asks": "late",
+  "player": "stream",
+  "allow": ["network"],
+  "links": ["x.com", "twitter.com"]
+}

@@ -1,13 +1,33 @@
-// What this app shows on a phone, and what is said about it. How it does so is in main.lyra, which all apps of this kind share
-// (mobile/clients/site of github.com/tnuproject/astraos).
-let NAME = "X"
-let SITE = "https://x.com/home"
-let HOSTS = ["x.com", "twitter.com", "t.co"]
-let COMPANY = "X Corp."
-/// The places in the bar below: symbol, name, address. None: the site has a bar of its own.
-let SECTIONS = []
-let DRESS = "[data-testid=like]:active, [data-testid=unlike]:active, [data-testid=retweet]:active, [data-testid=bookmark]:active { scale: 1.25 } [data-testid=sheetDialog], [data-testid=Dropdown], [data-testid=toast] { animation: dress-pop .69s }"
-let FACTS = [["All of X", "The official site: For you, Following, Explore, messages and your profile."], ["Why the site", "X gives its interface for other programs only against payment for every post that is read. That is why this app shows the official site."], ["Only yours", "Sign-in and history are kept in this app, apart from your browser."]]
-/// What has to be known first, for a service that everybody has at a place of their own: a hint and a word about it.
-let ASKS = none
-let LINKS = [["github.com/tsryzenstech/x-for-astraos", "https://github.com/tsryzenstech/x-for-astraos"], ["x.com", "https://x.com/home"]]
+// The looks, and small helpers.
+let ACCOUNT = [name: "X", site: "x.com", home: "https://x.com/home", login: "https://x.com/i/flow/login", out: ["/i/flow/", "/login", "/onboarding", "/account/access", "/logout", "accounts.google.com", "appleid.apple.com"]]
+let SITE = "https://x.com/"
+let BLUE = #1d9bf0
+let PINK = #f91880
+let GREEN = #00ba7c
+let GOLD = #e2b719
+let SIGNS = [heart: ["heart.fill", PINK], person: ["user.fill", BLUE], retweet: ["repeat.bold", GREEN], star: ["star.fill", #7856ff], recommendation: ["star.fill", #7856ff], bell: ["bell.fill", #7856ff], milestone: ["confetti.fill", #ff7a00], security_alert: ["shield-warning.fill", #ff7a00], bird: ["x-logo", .text], live: ["broadcast.fill", #7856ff], topic: ["chats-circle.fill", BLUE]]
+let TONES = [#1d9bf0, #7856ff, #f91880, #ff7a00, #00ba7c, #ffad1f, #17bf9b]
+func short_(n) { let n = n ?? 0; let s = { v in let r = v >= 10 ? str(round(v)) : str(round(v, to: 1)); app.lang == "en" ? r : r.replace(".", ",") }; return n >= 1000000 ? t("{}M", s(n / 1000000)) : n >= 1000 ? t("{}K", s(n / 1000)) : str(n) }
+func ago(at) { let s = now() - (at ?? 0); return s < 60 ? t("now") : s < 3600 ? t("{} min", floor(s / 60)) : s < 86400 ? t("{} h", floor(s / 3600)) : s < 604800 ? t("{} d", floor(s / 86400)) : when(at, as: "date") }
+func clock_(s) { let n = floor(s ?? 0); return str(floor(n / 60)) + ":" + (n % 60 < 10 ? "0" : "") + str(n % 60) }
+func tone_(name) { let s = 0; let n = (name ?? "?").lower(); for i in 0..min(12, n.count) { s = (s * 31 + ("abcdefghijklmnopqrstuvwxyz0123456789-_".index(n.slice(i, i + 1)) ?? 5)) % 997 }; return TONES[s % TONES.count] }
+component face_(u, z) { let r = u?.square == true ? z * 0.2 : z / 2; stack { stack { text(((u?.name ?? "") == "" ? "?" : u.name).slice(0, 1).upper(), z * 0.44).weight(720).color(#ffffff) }.fill().background(tone_(u?.id)); if (u?.face ?? "") != "" { photo(z > 60 ? (u.big ?? u.face) : u.face).fill().enter(.fade) } }.size(z, z).round(r).clip() }
+component seal_(u, z = 16) { if u.shut == true { symbol("lock-simple.fill", z - 1).color(.text) }; if u.sure == true { symbol("seal-check.fill", z).color(u.type == "Business" ? GOLD : u.type == "Government" ? #829aab : BLUE) } }
+component round_(sym, tip_, run, z = 42) { stack { symbol(sym, z * 0.52) }.size(z, z).press(0.86).tip(tip_).onTap { run() } }
+component glassy_(sym, run) { stack { symbol(sym, 17).color(#ffffff) }.size(36, 36).round(18).background(#00000090).press(0.85).onTap { run() } }
+component pill_(name, on, run, sym = "") { row(gap: 6) { if sym != "" { symbol(sym, 15).color(on ? .window : .text) }; text((name), 14).weight(680).color(on ? .window : .text).lines(1) }.padding(15, 0).height(35).round(18).background(on ? .text : .field).press(0.92).onTap { run() } }
+component outline_(name, run) { text((name), 14.5).weight(690).lines(1).padding(16, 8).round(18).border(.text3, 1).press(0.93).onTap { run() } }
+component solid_(name, run) { text((name), 14.5).weight(700).color(.window).lines(1).padding(17, 8).round(18).background(.text).press(0.93).onTap { run() } }
+component bar_(name, sub_ = "") { row(gap: 4) { round_("arrow-left", "Back", { back() }); column(gap: 0, align: .start) { text((name), 18.5).weight(740).lines(1); if sub_ != "" { text((sub_), 12.5).color(.text2).lines(1) } }.fillWidth() }.padding(left: 4, right: 12).height(52) }
+component wait_() { stack { ring(none, 32) }.fill() }
+component wrong_(p) { let q = p; column(gap: 12, align: .center) { gap(); symbol("warning-circle", 34).color(.text2); text((p.wrong), 15.5).color(.text2).center().leading(1.35).maxWidth(300); solid_(t("Try again"), { q.wrong = none; stir(); spawn { load_(q) } }); text("Open the page of X", 14.5).weight(650).color(BLUE).padding(8).press(0.95).onTap { openPage(SITE + "home") }; gap() }.fill() }
+component void_(sym, name, more) { column(gap: 8, align: .center) { gap(); symbol(sym, 36).color(.text3); text(name, 19).weight(740).center(); if more != "" { text(more, 14.5).color(.text2).center().leading(1.35).maxWidth(290) }; gap() }.fillWidth() }
+component tabs_(l, now_, run) { let go = run; column(gap: 0, align: .fill) { row(gap: 0) { for x in l { let k = x[0]; let on = k == now_; stack { text(x[1], 15).weight(on ? 740 : 570).color(on ? .text : .text2).lines(1, fit: true); if on { stack { gap() }.size(54, 4).round(2).background(BLUE).at(0.5, 1).enter(.pop) } }.height(46).fillWidth().press(0.97).onTap { go(k) } } }.height(46); line_() } }
+component line_() { stack { gap() }.height(1).background(.line) }
+component optionRow(sym, name, run, red = false, on = false) { row(gap: 15) { symbol(sym, 21).color(red ? .red : .text); text((name), 16).weight(on ? 700 : 570).color(red ? .red : .text).lines(2).fillWidth(); if on { symbol("check.bold", 17).color(BLUE) } }.padding(6, 12).press(0.985).onTap { run() } }
+component fact(name, words_) { column(gap: 3, align: .start) { text(name, 14).weight(600); text(words_, 14).color(.text2).leading(1.35) }.fillWidth() }
+/// Words with what in them can be pressed: [["words"], ["@name", "@", "name"], ["#tag", "#", "tag"], ["site.org/…", "u", "https://…"], ["a name", "*", ""]]
+func part_(p) { if p.count == 1 { return [text: p[0]] }; if p[1] == "*" { return [text: p[0], bold: true] }; return [text: p[0], link: p[1] + p[2], color: BLUE] }
+func tapped(u) { let k = u.slice(0, 1); let v = u.slice(1); if k == "@" { who_(v) } else if k == "u" { to_(v) } else { seekFor(k + v) } }
+component said_(l, size) { if l.any({ it.count > 2 }) { rich(l.map({ part_(it) }), size: size, onLink: { u in tapped(u) }).leading(1.34) } else { rich(l.map({ part_(it) }), size: size).leading(1.34) } }
+func flat_(l) { return (l ?? []).map({ it[0] }).join("") }

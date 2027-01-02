@@ -1,0 +1,61 @@
+// Who is signed in, for a client that is drawn by us (the same file in all of them; it lies in mobile/clients/account of astraOS).
+// One signs in on the page of the service itself: no password passes through this app. A quiet page of the service then asks its own
+// server for what is shown here (page.js), and whatever exists only there opens as its own page within the app, under our bar.
+// The client says in ACCOUNT what the service is called, its first page, the one for signing in, and how to tell them apart; it has
+// a `signed_()` for when somebody has come and a `hush_()` for when a page opens over what plays, and calls `pageStart()`, `pageNews(what)`, `pageTick()` and `pageOver(w, h)`.
+save acc = none            // who it is: id, name, face …
+state frame = none         // an official page that lies over the app: url, name, sign (one signs in there)
+state asking = false
+var web = [tabs: [], asks: []]
+var up_ = 0                // the quiet page: 0 not there, 1 coming, 2 there
+var upWhy = ""
+var looks_ = false
+let MOCK = app.env("ACCOUNT_MOCK") ?? ""        // (answers from a folder, for tests)
+let BAR_ = 50
+
+func pageStart() { if MOCK == "in" { acc = files.read(files.path("app:mock/me.json")).json() } }
+func pageAsk(w) { if MOCK != "" { return }; try { web = board.ask("web", w) } catch e { } }
+func pageTab(n) { return web.tabs.find({ it.id == n }) }
+func pageRoom() { pageAsk([do: "room", on: frame != none and not asking, top: BAR_, bottom: frame?.low ?? 0]) }
+/// Some services show phones nothing: they get a page as for a computer. `wide` is true, or a list of those of their sites.
+func pageWide(u) { return kind(ACCOUNT.wide) == "list" ? ACCOUNT.wide.some({ u.has(it) }) : ACCOUNT.wide == true }
+func pageOut(u) { return ACCOUNT.out.some({ u.has(it) }) }
+/// A page of the service itself, within the app. `files`: what it gets when it asks for a file. `low`: what stays free below it.
+func openPage(u, name = "", files_ = [], low = 0) {
+    hush_(); if frame != none { pageAsk([do: "close", id: "page"]) }; frame = [url: u, name: name == "" ? ACCOUNT.name : name, sign: false, low: low]
+    pageAsk([do: "new", id: "page", url: u, wide: pageWide(u)]); if not files_.empty { pageAsk([do: "give", id: "page", files: files_]) }; pageRoom() }
+func signIn() { openPage(ACCOUNT.login, t("Sign in")); frame.sign = true; frame = frame }
+func closePage() { if frame == none { return }; frame = none; pageRoom(); pageAsk([do: "close", id: "page"]) }
+func signOut() { acc = none; up_ = 0; pageAsk([do: "clear"]); pageAsk([do: "close", id: "acc"]) }
+
+/// The quiet page is there; whoever comes while it opens waits for it too.
+func quiet_() {
+    if up_ == 2 { return }; if up_ == 1 { let n = 0; while up_ == 1 and n < 100 { sleep(0.25); n += 1 }; if up_ != 2 { throw upWhy }; return }
+    up_ = 1; upWhy = t("{} cannot be reached", ACCOUNT.name); pageAsk([do: "close", id: "acc"]); pageAsk([do: "new", id: "acc", url: ACCOUNT.home, wide: pageWide(ACCOUNT.home), behind: true]); if frame != none { pageAsk([do: "front", id: "page"]) }
+    let n = 0; while n < 90 { sleep(0.3); n += 1; pageAsk([do: "look"]); let x = pageTab("acc"); if x == none or x.wrong != "" { break }
+        if x.busy == 0 and x.url != "" and n > 2 { if pageOut(x.url) { acc = none; upWhy = t("You are signed out"); break }; up_ = 2; return } }
+    up_ = 0; pageAsk([do: "close", id: "acc"]); throw upWhy }
+/// Asks for somebody who is signed in. What goes wrong is said in words.
+func page_(what, with = [:], wait = 25) {
+    with.do = what; if MOCK != "" { sleep(0.1); let one = files.path("app:mock/" + what + "_" + str(with.id ?? "") + ".json"); if files.exists(one) { return files.read(one).json() }; let f = files.path("app:mock/" + what + ((with.of ?? "") != "" ? "_of" : with.kind == "who" ? "_who" : "") + ".json"); if not files.exists(f) { throw "no answer for " + what }; return files.read(f).json() }
+    if acc == none { throw t("Sign in first") }; quiet_()
+    try { return board.ask("web.call", [id: "acc", file: "page.js", with: with, wait: wait]) } catch e { let s = str(e)
+        if s == "signed out" { acc = none; up_ = 0; throw t("You are signed out") }; if s.has("does not belong") { up_ = 0 }
+        if s == "empty" { throw t("{} did not answer. It may want to see you on its own page first.", ACCOUNT.name) }; throw s } }
+func pageLook() {
+    if frame == none { return }; let x = pageTab("page"); if x == none { if not web.tabs.empty or web.front != none { frame = none; pageRoom() }; return }
+    if frame.sign and not looks_ and x.busy == 0 and x.url != "" and not pageOut(x.url) { looks_ = true; spawn { try { if ACCOUNT.apart == true { quiet_() }; let m = board.ask("web.call", [id: ACCOUNT.apart == true ? "acc" : "page", file: "page.js", with: [do: "me"], wait: 12]); if m != none and frame?.sign == true { acc = m; closePage(); hint_(t("Hello, {}!", m.name), "hand-waving"); signed_() } } catch e { }; sleep(0.8); looks_ = false } }
+    if not web.asks.empty and not asking { let a = web.asks[0]; asking = true; pageRoom(); spawn { let y = true; let words_ = ""
+        if a.kind == "alert" { alert(a.host, a.text) } else if a.kind == "prompt" { y = false } else if a.kind in ["link", "came", "away"] { y = a.kind == "away" and confirm(t("Open {}?", a.text), a.host, yes: "Open") } else { y = confirm(a.kind in ["camera", "microphone", "both"] ? t("May {} use the camera and the microphone?", ACCOUNT.name) : a.kind == "place" ? t("May {} know where you are?", ACCOUNT.name) : a.kind == "leave" ? t("Leave this page?") : a.host, a.text, yes: a.kind == "leave" ? "Leave" : "Allow") }
+        pageAsk([do: "answer", ask: a.id, yes: y, text: words_]); asking = false; pageRoom() } } }
+func pageNews(what) { if what == "web" { pageAsk([do: "look"]); pageLook() } }
+func pageTick() { if frame != none { pageAsk([do: "look"]); pageLook() } }
+func pageBack() { let x = pageTab("page"); if x?.back == true and frame?.sign != true { pageAsk([do: "back", id: "page"]) } else { closePage() } }
+
+/// The bar above an official page: what it is, whose it is, and the way out.
+component pageOver(w, h) { let x = pageTab("page"); column(gap: 0, align: .fill) { stack { row(gap: 4) { iconButton("x", tip: "Close") { closePage() }
+    column(gap: 0, align: .center) { text(frame.name, 15.5).weight(650).lines(1); row(gap: 4) { symbol("lock-simple.fill", 10).color(.text2); text(ACCOUNT.site, 11.5).color(.text2).lines(1) } }.fillWidth()
+    iconButton("arrow-clockwise", tip: "Reload") { pageAsk([do: "reload", id: "page"]) } }.padding(6, 0).height(BAR_) }.padding(top: app.top); stack { if asking { gap() } else { ring(none, 34) } }.fill() }.size(w, h).background(.window) }
+
+/// What somebody is offered who has not signed in.
+component signCard(name, sub) { column(gap: 12, align: .center) { text(name, 18).weight(720).align(.center); text(sub, 14.5).color(.text2).align(.center).leading(1.35).maxWidth(330); button("Sign in", style: .main) { signIn() }; text(t("You sign in on the page of {} itself. This app does not see your password.", ACCOUNT.name), 12.5).color(.text3).align(.center).maxWidth(310) }.padding(20).round(24).background(.card).fillWidth() }

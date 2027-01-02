@@ -1,0 +1,32 @@
+app "X (for astraOS)"
+// A client for X that is at home on phones with astraOS. It is not made by X Corp.
+state remark = none
+
+on start { pageStart(); let l = app.env("X_LINK"); let p = here(); spawn { load_(p); post_look() }; if l != none { link__(l) } }
+on open(l) { for f in l { let s = str(f); if s.starts("http") { closePage(); link__(s) } } }
+on news(what) { pageNews(what) }
+on quit { player.close() }
+every 1 { pageTick(); if remark != none and now() - remark.at > 3 { remark = none } }
+every 120 { spawn { post_look() } }
+func signed_() { trail = [[kind: "feed"]]; roots = [:]; let p = here(); spawn { load_(p); post_look() } }
+func hint_(s, sym = "check", bad = false) { remark = [text: t(s), at: now(), sym: sym, bad: bad] }
+
+let PLACES = [["feed", "Home", "house"], ["find", "Search", "magnifying-glass"], ["inbox", "Notifications", "bell"], ["chat", "Messages", "envelope-simple"]]
+component foot_() { let k = trail[0].kind; row(gap: 0) { for n in PLACES { let x = n[0]; let on = k == x; stack { symbol(on ? n[2] + (x == "find" ? ".bold" : ".fill") : n[2], 26).color(.text); if x == "inbox" and mail > 0 { stack { text(mail > 20 ? "20+" : str(mail), 10.5).weight(760).color(#ffffff) }.padding(5, 0).height(17).round(9).background(BLUE).at(0.5, 0).offset(12, 8).enter(.pop).exit(.pop).still() } }.height(56).fillWidth().press(0.85).tip(n[1]).onTap { if x == "chat" { chats_() } else { root_(x) } } } }.padding(8, 0).height(56).round(28).glass(.panel).border(.line, 1).shadow(24, 10, #00000040).maxWidth(480) }
+component toast() { row(gap: 10) { symbol(remark.sym, 18).color(remark.bad ? #ff9f0a : BLUE); text((remark.text), 14.5).weight(570).lines(3).maxWidth(300) }.padding(17, 12).round(24).glass(.panel).border(.line, 1).shadow(20, 8) }
+component menuSheet() { let m = menu; sheet(close: { menu = none }) { column(gap: 0, align: .fill) { if m.head != "" { text((m.head), 15).weight(680).color(.text2).lines(2).padding(6, 6) }; for x in m.list { optionRow(x[0], x[1], x[2], x.count > 3 and x[3], x.count > 4 and x[4]) } } } }
+component page_of(p, w) { let k = p.kind; if k == "feed" { feedPage(p, w) } else if k == "who" { whoPage(p, w) } else if k == "post" { postPage(p, w) } else if k == "inbox" { inboxPage(p, w) } else if k == "find" { findPage(p, w) } else if k == "more" { morePage(p, w) } else { listPage(p, w) } }
+
+window main "X (for astraOS)", width: 384, height: 832 { let p = here(); let k = p.kind; let w = win.width
+    if trail.count > 1 or frame != none or big != none or menu != none or writing != none or side or k != "feed" { app.back { back() } }
+    stack {
+        if acc == none { hello_() } else {
+            pages({ back() }) { for i, q in trail { if i < trail.count - 2 { gap() } else if i == 0 { stack { stack { page_of(q, w) }.fill().padding(top: app.top).background(.window).id(q.kind).enter(.fade).exit(.fade); stack { symbol("plus.bold", 25).color(#ffffff) }.size(56, 56).round(28).background(BLUE).shadow(18, 7, #1d9bf055).press(0.86).tip("New post").onTap { write_([:]) }.at(1, 1).offset(-18, 0 - app.bottom - 76).enter(.pop); stack { foot_() }.padding(left: 14, right: 14, bottom: app.bottom + 4).at(0.5, 1) }.fill() } else { stack { page_of(q, w) }.fill().padding(top: app.top).background(.window) } } }.fill()
+            if side { sidePage(w) }
+            if big != none { stack { bigPage(w, win.height) }.fill().enter(.zoom).exit(.fade) }
+            if writing != none { stack { writePage(win.height) }.fill().enter(.up).exit(.down) }
+            if menu != none { menuSheet() } }
+        if frame != none { stack { pageOver(w, win.height) }.fill().background(.window).enter(.up).exit(.down) }
+        if remark != none { toast().at(0.5, 0).offset(0, app.top + 56).enter(.pop).exit(.fade) }
+    }.fill().bare(edges: true, dark: big != none and frame == none or app.dark).background(.window)
+}

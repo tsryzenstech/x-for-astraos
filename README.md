@@ -31,10 +31,22 @@ sees is the site as X serves it, under its terms.
 
 ## On phones
 
-On a phone with astraOS it shows the official site, dressed for a phone: a bar of its own below, back by the edge, downloads and
-sharing with those of the system, and sign-in and history apart from the browser. The common half of such apps is
-[mobile/clients/site](https://github.com/tnuproject/astraos/tree/mobile/mobile/clients/site) of astraOS; what is special to
-this one is `app/phone/src/site.lyra`.
+On a phone with astraOS it is not the site but an app of its own, drawn by astraOS (`app/phone`): "For you" and "Following"; posts with
+pictures, films, quotes, link cards, votes and articles; a post with what it answers and what people say to it; profiles with posts,
+replies, pictures and likes; search with trends, people and pictures; notices; bookmarks; liking, reposting, quoting, following,
+writing, answering and deleting. Since 1.2.
+
+One signs in on the page of X itself, within the app, which never sees the password. A quiet page of X then asks its own server, in
+the way that page does it for itself, when one opens or presses something and not otherwise (`app/phone/start.js` hears the answers,
+`app/phone/page.js` reads them). Nothing of what X uses against programs is imitated or got around: where the page does not give an
+answer, its own page opens. Messages, posting pictures, films and votes, lists, communities, Spaces, blocking, reporting and the
+settings of the account are pages of X within the app. Advertising among the posts is marked and stays.
+
+**Know this before you use it:** the terms of X do not provide for such an app, and X may limit an account that uses one.
+
+## Links
+
+Somebody sends a link to x.com or twitter.com in another app of astraOS: it opens here, at that post, profile or search.
 
 ## Building
 
